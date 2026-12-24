@@ -1,0 +1,17 @@
+{
+  "$PLUGINSDIR\\modern-wizard.bmp": [
+    "nsis-3.13/Contrib/Graphics/Wizard/win.bmp"
+  ],
+  "$PLUGINSDIR\\nsDialogs.dll": [
+    "nsis-3.13/Plugins/x86-unicode/nsDialogs.dll"
+  ],
+  "$PLUGINSDIR\\NSISdl.dll": [
+    "nsis-3.13/Plugins/x86-unicode/NSISdl.dll"
+  ],
+  "$PLUGINSDIR\\StartMenu.dll": [
+    "nsis-3.13/Plugins/x86-unicode/StartMenu.dll"
+  ],
+  "$PLUGINSDIR\\System.dll": [
+    "nsis-3.13/Plugins/x86-unicode/System.dll"
+  ]
+}

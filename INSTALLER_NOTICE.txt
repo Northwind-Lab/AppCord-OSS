@@ -1,0 +1,29 @@
+AppCord - installation and privacy notice
+
+AppCord installs the desktop utility and its shortcuts. Startup, desktop activity sharing, online artwork and remote control are opt-in on a new configuration; these features may be disabled in AppCord settings. If you enable activity sharing, selected activity information is sent to Discord through your local client. Optional online artwork uses public catalogues, Discord and selected image hosts. Optional web remote uses your local network or selected Tailscale interface. Microsoft Edge WebView2 may be downloaded if missing. No AppCord-hosted account or analytics service is required. See the bundled PRIVACY.md, https://discord.com/privacy and other linked privacy policies. You can uninstall through Windows Settings > Apps > Installed apps. Local preferences may remain.
+
+NSIS installer components retain the upstream zlib/libpng, bzip2 and CPL licenses, including the LZMA linking exception. Corresponding NSIS 3.13 source: https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13-src.tar.bz2/download. See the bundled THIRD_PARTY_NOTICES.md and license inventory. Northwind Lab must also make the corresponding source available with any public installer release.
+
+Original software and included original artwork: MIT License. Third-party software retains its separate terms. Trademark rights are reserved; see TRADEMARKS.md. These are informational notices, not restrictions on the MIT copyright license.
+
+MIT License
+
+Copyright (c) 2026 Danie S Joel (Northwind Lab)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

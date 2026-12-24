@@ -1,0 +1,133 @@
+[
+  {
+    "file": "selectors-0.41.0/attr.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "use crate::parser::SelectorImpl;"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/bloom.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/builder.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "//! * All simple selectors and combinators are stored inline in the same buffer as Component",
+      "//! * We store the simple selectors for each combinator from left to right, so that we match the"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/context.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "use crate::parser::{Selector, SelectorImpl};"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/kleene_value.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/lib.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/matching.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/nth_index_cache.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "use crate::{parser::Selector, tree::OpaqueElement, SelectorImpl};"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/parser.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/relative_selector/cache.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "/// yields the same result. This is simple enough, since we just need to store"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/relative_selector/filter.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "use crate::SelectorImpl;"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/relative_selector/mod.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/sink.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "/// A trait to abstract over a `push` method that may be implemented for"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/tree.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "//! Traits that nodes must implement. Breaks the otherwise-cyclic dependency",
+      "use crate::parser::SelectorImpl;"
+    ]
+  },
+  {
+    "file": "selectors-0.41.0/visitor.rs",
+    "header": [
+      "/* This Source Code Form is subject to the terms of the Mozilla Public",
+      " * License, v. 2.0. If a copy of the MPL was not distributed with this",
+      " * file, You can obtain one at https://mozilla.org/MPL/2.0/. */",
+      "use crate::parser::{Combinator, Component, RelativeSelector, Selector, SelectorImpl};"
+    ]
+  }
+]

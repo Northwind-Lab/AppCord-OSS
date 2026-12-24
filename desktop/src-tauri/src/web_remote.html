@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AppCord Local Remote</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #090d18; color: #f4f7ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top, #1a2442 0, #090d18 44%); }
+    main { width: min(100% - 28px, 680px); margin: 0 auto; padding: 32px 0 64px; }
+    header, section { border: 1px solid #2a3554; border-radius: 22px; background: rgba(15, 21, 38, .94); box-shadow: 0 18px 60px rgba(0, 0, 0, .28); }
+    header { padding: 24px; margin-bottom: 16px; }
+    section { padding: 20px; margin-top: 16px; }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: 8px; font-size: clamp(1.7rem, 6vw, 2.4rem); }
+    h2 { font-size: 1rem; color: #b9c6ec; text-transform: uppercase; letter-spacing: .08em; }
+    .eyebrow, .muted { color: #9facd0; }
+    .eyebrow { font-size: .76rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+    .stat { padding: 14px; border-radius: 14px; background: #121a30; }
+    .stat span { display: block; color: #93a2cd; font-size: .78rem; }
+    .stat strong { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+    .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    button { min-height: 48px; padding: 11px 14px; border: 1px solid #53638d; border-radius: 13px; background: #19233f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button.primary { background: #6b63ff; border-color: #817aff; }
+    button:disabled { opacity: .55; cursor: wait; }
+    label { display: block; margin-top: 14px; color: #c8d2ef; font-weight: 600; }
+    input, select, textarea { width: 100%; margin-top: 7px; padding: 12px; border: 1px solid #3d496c; border-radius: 12px; background: #0d1427; color: #fff; font: inherit; }
+    textarea { min-height: 76px; resize: vertical; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .message { min-height: 22px; margin: 14px 0 0; color: #aebbe0; }
+    .message.error { color: #ff9ca8; }
+    .activity { font-size: 1.05rem; line-height: 1.5; }
+    @media (max-width: 520px) { .controls, .grid { grid-template-columns: 1fr; } .status { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow" id="access-eyebrow">AppCord · secure remote</span>
+      <h1>Your Discord presence</h1>
+      <p class="muted">Quick control from this device. AppCord remains the source of truth.</p>
+      <div class="status" aria-live="polite">
+        <div class="stat"><span>Discord</span><strong id="connected">Loading…</strong></div>
+        <div class="stat"><span>Sharing</span><strong id="published">Loading…</strong></div>
+        <div class="stat"><span>Mode</span><strong id="mode">Loading…</strong></div>
+        <div class="stat"><span>Access</span><strong id="access">Local only</strong></div>
+      </div>
+    </header>
+
+    <section id="pair-section" hidden>
+      <h2>Pair this browser</h2>
+      <p class="muted">Open AppCord on the Windows PC and enter the one-time pairing code shown under Local Web Remote.</p>
+      <form id="pair-form">
+        <label>Pairing code<input id="pair-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
+        <button class="primary" type="submit">Pair securely</button>
+      </form>
+      <p class="message" id="pair-message" aria-live="polite"></p>
+    </section>
+
+    <section>
+      <h2>Now</h2>
+      <p class="activity"><strong id="current-name">AppCord</strong><br><span class="muted" id="current-detail">Loading current activity…</span></p>
+      <div class="controls">
+        <button id="automatic">Automatic</button>
+        <button id="custom">Custom</button>
+        <button class="primary" id="pause">Pause</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Custom presence</h2>
+      <form id="custom-form">
+        <label>Activity name<input id="activity-name" maxlength="128" autocomplete="off"></label>
+        <label>Details<textarea id="details" maxlength="128"></textarea></label>
+        <label>State<textarea id="state" maxlength="128"></textarea></label>
+        <div class="grid">
+          <label>Activity type<select id="activity-type"><option value="playing">Playing</option><option value="listening">Listening</option><option value="watching">Watching</option><option value="competing">Competing</option></select></label>
+          <label>Large image URL or key<input id="icon" maxlength="256" autocomplete="off" placeholder="Optional"></label>
+          <label>Small image URL or key<input id="small-icon" maxlength="256" autocomplete="off" placeholder="Optional"></label>
+        </div>
+        <button class="primary" type="submit">Save and use Custom</button>
+      </form>
+      <p class="message" id="message" aria-live="polite"></p>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let status = null;
+    let busy = false;
+
+    function showPairing(show) {
+      $("pair-section").hidden = !show;
+    }
+
+    function message(text, error = false) {
+      $("message").textContent = text;
+      $("message").classList.toggle("error", error);
+    }
+
+    function fill(next, overwriteForm = true) {
+      status = next;
+      $("connected").textContent = next.connected ? "Connected" : "Waiting";
+      $("published").textContent = next.paused ? "Paused" : next.published ? "Published" : "Not published";
+      $("mode").textContent = next.mode === "custom" ? "Custom" : "Automatic";
+      const accessLabels = { local_only: "Local only", lan_remote: "Private LAN", tailscale_remote: "Tailscale" };
+      $("access").textContent = accessLabels[next.server.access] || next.server.access;
+      $("access-eyebrow").textContent = `AppCord · ${accessLabels[next.server.access] || next.server.access}`;
+      $("current-name").textContent = next.currentName || "Active on desktop";
+      $("current-detail").textContent = next.currentDetail || "No public activity detail";
+      $("pause").textContent = next.paused ? "Resume" : "Pause";
+      if (overwriteForm) {
+        const custom = next.customPresence;
+        $("activity-name").value = custom.activityName || "AppCord";
+        $("details").value = custom.details || "";
+        $("state").value = custom.state || "";
+        $("activity-type").value = custom.activityType || "playing";
+        $("icon").value = custom.icon || "";
+        $("small-icon").value = custom.smallIcon || "";
+      }
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+      const body = await response.json().catch(() => ({ error: "Invalid server response" }));
+      if (!response.ok) {
+        const error = new Error(body.error || `Request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+      return body;
+    }
+
+    async function refresh(overwriteForm = false) {
+      try {
+        fill(await api("/api/v1/status"), overwriteForm);
+        showPairing(false);
+      } catch (error) {
+        if (error.status === 401) showPairing(true);
+        else message(String(error), true);
+      }
+    }
+
+    async function mutate(path, method, body) {
+      if (busy) return;
+      busy = true;
+      document.querySelectorAll("button").forEach((button) => button.disabled = true);
+      try {
+        await api(path, { method, body: JSON.stringify(body) });
+        await refresh(false);
+        message("Saved.");
+      } catch (error) {
+        message(error.message || String(error), true);
+      } finally {
+        busy = false;
+        document.querySelectorAll("button").forEach((button) => button.disabled = false);
+      }
+    }
+
+    $("automatic").addEventListener("click", () => mutate("/api/v1/mode", "POST", { mode: "automatic" }));
+    $("custom").addEventListener("click", () => mutate("/api/v1/mode", "POST", { mode: "custom" }));
+    $("pause").addEventListener("click", () => mutate("/api/v1/pause", "POST", { paused: !status?.paused }));
+    $("custom-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!status) return;
+      mutate("/api/v1/custom-presence", "PUT", {
+        ...status.customPresence,
+        activityName: $("activity-name").value,
+        details: $("details").value,
+        state: $("state").value,
+        activityType: $("activity-type").value,
+        icon: $("icon").value.trim() || null,
+        smallIcon: $("small-icon").value.trim() || null
+      });
+    });
+    $("pair-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const pairMessage = $("pair-message");
+      pairMessage.classList.remove("error");
+      try {
+        await api("/api/v1/pair", {
+          method: "POST",
+          body: JSON.stringify({ code: $("pair-code").value })
+        });
+        $("pair-code").value = "";
+        pairMessage.textContent = "Paired. Loading AppCord…";
+        await refresh(true);
+      } catch (error) {
+        pairMessage.textContent = error.message || String(error);
+        pairMessage.classList.add("error");
+      }
+    });
+
+    refresh(true);
+    setInterval(() => refresh(false), 4000);
+  </script>
+</body>
+</html>

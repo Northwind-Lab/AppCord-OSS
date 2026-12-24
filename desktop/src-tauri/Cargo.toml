@@ -1,0 +1,20 @@
+[package]
+name = "appcord-desktop"
+version = "0.5.0-beta.9"
+description = "AppCord desktop dashboard and background presence service"
+edition = "2021"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+appcord = { path = "../.." }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tiny_http = "0.12"
+getrandom = "0.3"
+if-addrs = "0.15"

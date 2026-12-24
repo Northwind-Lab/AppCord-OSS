@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+/.vs/
+**/.DS_Store
+*.log
+.env
+config.json
+
