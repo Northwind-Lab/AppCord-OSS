@@ -1,3 +1,12 @@
+# AppCord 0.5.0-beta.11 - Windows beta
+
+- Switch instantly between your saved desktop presets from the local web remote.
+- Applying a preset resumes Custom Presence, just like the desktop app.
+- Presets remain stored on your PC; the web remote cannot create, edit or remove them.
+- Improved settings persistence when switching between presets.
+
+---
+
 # AppCord 0.5.0-beta.9 - source release candidate
 
 - Source and original artwork under the MIT license, with trademark rights reserved separately.

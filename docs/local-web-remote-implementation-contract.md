@@ -21,9 +21,10 @@ Required:
 - `PUT /api/v1/custom-presence`
 - `GET /healthz`
 
-Optional only if it naturally reuses existing shared logic:
-- `GET /api/v1/presets`
-- `POST /api/v1/presets/{name}/apply`
+Preset quick switching (shared desktop presets only):
+- Authenticated `GET /api/v1/status` includes `presetNames` (names only).
+- `POST /api/v1/presets/apply` accepts `{"name":"saved preset"}`, uses the same validated/persisted service as desktop Use, switches to Custom mode and resumes publication.
+- No remote preset creation, editing, deletion or separate storage. Existing host, session and same-origin guards apply.
 
 The HTTP layer must call the same application service/state transitions used by the Tauri desktop UI.
 
@@ -41,6 +42,7 @@ The first mobile-friendly UI should show:
 - Automatic / Custom switch
 - Pause / Resume
 - Custom Presence editor + apply
+- Saved desktop presets, one-tap Use, empty state
 - local-only vs Tailscale-remote state
 - the actual current access URL
 

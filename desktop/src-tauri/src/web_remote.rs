@@ -1,6 +1,6 @@
 use super::{
-    save_custom_presence_service, set_paused_service, set_presence_mode_service, snapshot_service,
-    AppState,
+    apply_custom_preset_service, save_custom_presence_service, set_paused_service,
+    set_presence_mode_service, snapshot_service, AppState,
 };
 use appcord::config::{CustomPresence, PresenceMode, WebRemoteSettings};
 use if_addrs::get_if_addrs;
@@ -43,6 +43,7 @@ struct RemoteStatus {
     current_name: Option<String>,
     current_detail: String,
     custom_presence: CustomPresence,
+    preset_names: Vec<String>,
     server: RemoteServerStatus,
 }
 
@@ -61,6 +62,16 @@ struct PauseRequest {
 #[derive(Debug, Deserialize)]
 struct ModeRequest {
     mode: PresenceMode,
+}
+
+#[derive(Debug, Deserialize)]
+struct ApplyPresetRequest {
+    name: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ApplyPresetResponse {
+    applied: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -619,6 +630,7 @@ fn handle_request(
                             current_name: snapshot.current_name,
                             current_detail: snapshot.current_detail,
                             custom_presence: snapshot.custom_presence,
+                            preset_names: snapshot.custom_presets.into_iter().map(|preset| preset.name).collect(),
                             server: RemoteServerStatus {
                                 access: access.status_label(),
                                 url: format!("http://{listen_addr}/"),
@@ -659,6 +671,22 @@ fn handle_request(
                         .and_then(|body| set_presence_mode_service(state, body.mode))
                     {
                         Ok(snapshot) => send_json(request, StatusCode(200), &snapshot),
+                        Err(error) => send_error(request, StatusCode(400), &error),
+                    }
+                }
+            }
+            (Method::Post, "/api/v1/presets/apply") => {
+                if remote_mode && !is_authorized(&request, auth) {
+                    send_error(request, StatusCode(401), "Pair with AppCord to continue")
+                } else if let Err(error) =
+                    validate_mutation_origin(&request, listen_addr, remote_mode)
+                {
+                    send_error(request, StatusCode(403), &error)
+                } else {
+                    match read_json::<ApplyPresetRequest>(&mut request)
+                        .and_then(|body| apply_custom_preset_service(state, &body.name))
+                    {
+                        Ok(_) => send_json(request, StatusCode(200), &ApplyPresetResponse { applied: true }),
                         Err(error) => send_error(request, StatusCode(400), &error),
                     }
                 }
@@ -1043,6 +1071,8 @@ mod tests {
         assert!(response.contains("AppCord Local Remote"), "{response}");
         assert!(response.contains("/api/v1/status"), "{response}");
         assert!(response.contains("id=\"custom-form\""), "{response}");
+        assert!(response.contains("id=\"preset-list\""), "{response}");
+        assert!(response.contains("/api/v1/presets/apply"), "{response}");
         assert!(response.contains("id=\"small-icon\""), "{response}");
         assert!(response.contains("smallIcon"), "{response}");
         control.stop();
@@ -1068,6 +1098,53 @@ mod tests {
         assert!(response.starts_with("HTTP/1.1 200"), "{response}");
         assert!(snapshot_service(&state).expect("snapshot").paused);
 
+        control.stop();
+    }
+
+    #[test]
+    fn preset_names_and_switching_share_desktop_state() {
+        use appcord::config::CustomPreset;
+        let port = available_loopback_port();
+        let state = test_state();
+        let mut saved = CustomPresence::default();
+        saved.activity_name = "Watching".to_owned();
+        saved.details = "Saved show".to_owned();
+        saved.state = "Episode 4".to_owned();
+        saved.small_text = "Saved artwork text".to_owned();
+        {
+            let mut inner = state.0.lock().expect("state");
+            inner.settings.custom_presets.push(CustomPreset {
+                name: "Anime / 日本語".to_owned(),
+                presence: saved.clone(),
+            });
+            inner.paused = true;
+        }
+        let control = WebRemoteControl::default();
+        control.start_if_enabled(&WebRemoteSettings {
+            enabled: true, port, ..WebRemoteSettings::default()
+        }, state.clone()).expect("start loopback");
+        let status = http_request(port, &format!("GET /api/v1/status HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"));
+        assert!(status.starts_with("HTTP/1.1 200"), "{status}");
+        assert!(status.contains("\"presetNames\":[\"Anime / 日本語\"]"), "{status}");
+        assert!(!status.contains("Saved artwork text"), "{status}");
+        let post = |origin: &str, body: &str| http_request(port, &format!(
+            "POST /api/v1/presets/apply HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: {origin}\r\nSec-Fetch-Site: same-origin\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()));
+        let origin = format!("http://127.0.0.1:{port}");
+        let before = snapshot_service(&state).expect("before");
+        assert!(post(&origin, r#"{"name":"missing"}"#).starts_with("HTTP/1.1 400"));
+        assert!(post("https://example.invalid", r#"{"name":"Anime / 日本語"}"#).starts_with("HTTP/1.1 403"));
+        let unchanged = snapshot_service(&state).expect("unchanged");
+        assert_eq!(before.custom_presence, unchanged.custom_presence);
+        assert_eq!(before.mode, unchanged.mode);
+        assert_eq!(before.paused, unchanged.paused);
+        let response = post(&origin, r#"{"name":"Anime / 日本語"}"#);
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        assert!(response.contains("\"applied\":true"), "{response}");
+        let after = snapshot_service(&state).expect("after");
+        assert_eq!(after.custom_presence, saved);
+        assert_eq!(after.mode, PresenceMode::Custom);
+        assert!(!after.paused);
+        assert_eq!(after.custom_presets.len(), 1);
         control.stop();
     }
 
@@ -1251,6 +1328,10 @@ mod tests {
             unauthenticated.starts_with("HTTP/1.1 401"),
             "{unauthenticated}"
         );
+        let preset_body = r#"{"name":"missing"}"#;
+        let unauthenticated_apply = http_request(port, &format!(
+            "POST /api/v1/presets/apply HTTP/1.1\r\nHost: {address}\r\nOrigin: http://{address}\r\nSec-Fetch-Site: same-origin\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{preset_body}", preset_body.len()));
+        assert!(unauthenticated_apply.starts_with("HTTP/1.1 401"), "{unauthenticated_apply}");
 
         let pairing_code = control.pairing_code().expect("pairing code");
         let body = format!(r#"{{"code":"{pairing_code}"}}"#);
@@ -1281,6 +1362,14 @@ mod tests {
             authenticated.contains("\"access\":\"tailscale_remote\""),
             "{authenticated}"
         );
+        assert!(authenticated.contains("\"presetNames\":[]"), "{authenticated}");
+        let forbidden_apply = http_request(port, &format!(
+            "POST /api/v1/presets/apply HTTP/1.1\r\nHost: {address}\r\nCookie: {cookie}\r\nOrigin: https://example.invalid\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{preset_body}", preset_body.len()));
+        assert!(forbidden_apply.starts_with("HTTP/1.1 403"), "{forbidden_apply}");
+        let authenticated_apply = http_request(port, &format!(
+            "POST /api/v1/presets/apply HTTP/1.1\r\nHost: {address}\r\nCookie: {cookie}\r\nOrigin: http://{address}\r\nSec-Fetch-Site: same-origin\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{preset_body}", preset_body.len()));
+        assert!(authenticated_apply.starts_with("HTTP/1.1 400"), "{authenticated_apply}");
+        assert!(authenticated_apply.contains("Preset not found"), "{authenticated_apply}");
         control.stop();
     }
 
