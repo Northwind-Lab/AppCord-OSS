@@ -893,6 +893,11 @@ fn save_custom_preset(
 
 #[tauri::command]
 fn apply_custom_preset(name: String, state: State<AppState>) -> Result<Snapshot, String> {
+    apply_custom_preset_service(&state, &name)
+}
+
+fn apply_custom_preset_service(state: &AppState, name: &str) -> Result<Snapshot, String> {
+    let name = validate_preset_name(name)?;
     let mut inner = state.0.lock().map_err(|e| e.to_string())?;
     let preset = inner
         .settings
@@ -902,10 +907,14 @@ fn apply_custom_preset(name: String, state: State<AppState>) -> Result<Snapshot,
         .ok_or_else(|| "Preset not found.".to_owned())?
         .presence
         .clone();
-    inner.settings.custom_presence = validated_custom(preset)?;
-    inner.settings.presence_mode = PresenceMode::Custom;
+    // Persist before committing shared in-memory state: an unsuccessful write
+    // must not change the active presence or pause state.
+    let mut settings = inner.settings.clone();
+    settings.custom_presence = validated_custom(preset)?;
+    settings.presence_mode = PresenceMode::Custom;
+    settings.save().map_err(|e| e.to_string())?;
+    inner.settings = settings;
     inner.paused = false;
-    inner.settings.save().map_err(|e| e.to_string())?;
     Ok(inner.to_snapshot(&state.1))
 }
 

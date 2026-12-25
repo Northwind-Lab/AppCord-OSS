@@ -32,6 +32,10 @@
     .message { min-height: 22px; margin: 14px 0 0; color: #aebbe0; }
     .message.error { color: #ff9ca8; }
     .activity { font-size: 1.05rem; line-height: 1.5; }
+    .preset-list { display: grid; gap: 10px; }
+    .preset-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 13px; background: #121a30; }
+    .preset-row strong { overflow-wrap: anywhere; }
+    .preset-empty { margin-bottom: 0; }
     @media (max-width: 520px) { .controls, .grid { grid-template-columns: 1fr; } .status { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
@@ -69,6 +73,14 @@
       </div>
     </section>
 
+    <section id="presets-section" hidden>
+      <h2>Saved presets</h2>
+      <p class="muted">Switch to a preset saved on your desktop. Use resumes Custom presence.</p>
+      <p class="muted preset-empty" id="preset-empty" hidden>No saved presets. Create one in AppCord on your PC.</p>
+      <div class="preset-list" id="preset-list"></div>
+      <p class="message" id="preset-message" aria-live="polite"></p>
+    </section>
+
     <section>
       <h2>Custom presence</h2>
       <form id="custom-form">
@@ -89,9 +101,40 @@
     const $ = (id) => document.getElementById(id);
     let status = null;
     let busy = false;
+    let presetNames = null;
 
     function showPairing(show) {
       $("pair-section").hidden = !show;
+      if (show) {
+        presetNames = null;
+        $("preset-list").replaceChildren();
+        $("preset-message").textContent = "";
+        $("presets-section").hidden = true;
+      }
+    }
+
+    function renderPresets(names) {
+      const validNames = Array.isArray(names) ? names.filter((name) => typeof name === "string") : [];
+      const signature = JSON.stringify(validNames);
+      $("presets-section").hidden = false;
+      $("preset-empty").hidden = validNames.length !== 0;
+      if (signature === presetNames) return;
+      presetNames = signature;
+      $("preset-list").replaceChildren();
+      for (const name of validNames) {
+        const row = document.createElement("div");
+        row.className = "preset-row";
+        const title = document.createElement("strong");
+        title.textContent = name;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Use";
+        button.setAttribute("aria-label", "Use preset " + name);
+        button.disabled = busy;
+        button.addEventListener("click", () => mutate("/api/v1/presets/apply", "POST", { name }, true));
+        row.append(title, button);
+        $("preset-list").append(row);
+      }
     }
 
     function message(text, error = false) {
@@ -110,6 +153,7 @@
       $("current-name").textContent = next.currentName || "Active on desktop";
       $("current-detail").textContent = next.currentDetail || "No public activity detail";
       $("pause").textContent = next.paused ? "Resume" : "Pause";
+      renderPresets(next.presetNames);
       if (overwriteForm) {
         const custom = next.customPresence;
         $("activity-name").value = custom.activityName || "AppCord";
@@ -142,16 +186,27 @@
       }
     }
 
-    async function mutate(path, method, body) {
+    async function mutate(path, method, body, usePreset = false) {
       if (busy) return;
       busy = true;
       document.querySelectorAll("button").forEach((button) => button.disabled = true);
       try {
         await api(path, { method, body: JSON.stringify(body) });
-        await refresh(false);
-        message("Saved.");
+        await refresh(usePreset);
+        if (usePreset) {
+          $("preset-message").textContent = "Preset applied.";
+          $("preset-message").classList.remove("error");
+        } else {
+          message("Saved.");
+        }
       } catch (error) {
-        message(error.message || String(error), true);
+        if (error.status === 401) showPairing(true);
+        if (usePreset) {
+          $("preset-message").textContent = error.message || String(error);
+          $("preset-message").classList.add("error");
+        } else {
+          message(error.message || String(error), true);
+        }
       } finally {
         busy = false;
         document.querySelectorAll("button").forEach((button) => button.disabled = false);
@@ -193,7 +248,7 @@
     });
 
     refresh(true);
-    setInterval(() => refresh(false), 4000);
+    setInterval(() => { if (!busy) refresh(false); }, 4000);
   </script>
 </body>
 </html>
