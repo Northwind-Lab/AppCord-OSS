@@ -2,17 +2,13 @@
 
 A privacy-first Discord Rich Presence updater based on your **foreground Windows application**, by Northwind Lab.
 
-## Windows beta 0.5.0-beta.8
+## Windows beta 0.5.0-beta.10
 
-The current public Windows x64 NSIS installer is [AppCord beta.8](https://appcord.northwind-lab.com/AppCord_0.5.0-beta.8_x64-setup.exe), published November 30, 2026.
+Download the Windows x64 NSIS installer from [AppCord](https://appcord.northwind-lab.com/). The installer is unsigned; Windows SmartScreen or Smart App Control may warn or block it. Do not disable system protections.
 
-**SHA-256:** `C3D2C1BCF1440CBD4B753D9113E83989E0053BB6F2EE75F1756EFADA1621360D` · **Size:** 3,052,113 bytes. The installer is unsigned; Windows SmartScreen or Smart App Control may warn or block it. Do not disable system protections.
+Beta.10 adds quick switching between desktop presets in the local web remote. Presets are stored locally on the PC. Changing or removing them remains a desktop-only action.
 
-**Verification:** Core, desktop and installer CI passed for the shipped beta.8 revision; six website tests passed and the beta.7-to-beta.8 upgrade preserved configuration. The public download was independently rehashed and its Windows version metadata verified. Independent clean-account installation, full interactive Discord/tray acceptance, uninstall testing and reproducible builds remain unverified. [Beta.7](https://appcord.northwind-lab.com/AppCord_0.5.0-beta.7_x64-setup.exe) remains available for rollback.
-
-**Source provenance:** The distributed beta.8 installer was built from `1843ba785dd8bcf6f33046a167066bd5f63da264`. The reconciled desktop source preserves its implementation, manifests and dependency lockfiles. Review builds are unsigned and do not replace the published installer.
-
-The beta.9 source candidate adds MIT licensing for original code and bundled original artwork, with separate trademark protection. See [LICENSE](LICENSE), [TRADEMARKS.md](TRADEMARKS.md), [third-party notices](THIRD_PARTY_NOTICES.md), and [privacy policy](PRIVACY.md). Beta.9 is not yet an available signed installer; the public download above is beta.8.
+Original code and artwork are MIT-licensed, with trademark rights reserved separately. See [LICENSE](LICENSE), [TRADEMARKS.md](TRADEMARKS.md), [third-party notices](THIRD_PARTY_NOTICES.md), and [privacy policy](PRIVACY.md). Release checksums and notes are provided with the published installer.
 
 ### Launch and package the Windows desktop version
 
@@ -65,7 +61,7 @@ application title. Users can edit the details, an optional state, a public HTTPS
 image URL (or AppCord's own artwork), and an optional elapsed timer. Custom
 text and preset names are saved in the same local AppCord settings file.
 Create or replace up to 12 named presets, select one from the dashboard, or
-open **Saved presets** in the system tray. Switching modes does not require a
+open **Saved presets** in the system tray. You can also use an existing saved preset directly from the local web remote; creation and removal remain desktop-only. Switching modes does not require a
 new Discord application ID or a separate background worker.
 
 **Custom Presence is independent of foreground-app detection.** Once selected,
